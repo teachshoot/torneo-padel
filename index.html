@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torneo de pádel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: club scoreboard, quick and clear at the court door
+   IDEA: the paper sheet pinned to the club's glass wall, made live
+   PICTURE: the rounds and the ranking themselves, court-blue cards
+   COLOUR+TYPE: court blue, white lines, ball-yellow accent; Barlow Condensed + Barlow
+   LAYOUT: header band, two tabs, one column of round cards / ranking table */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fb,#08142b);--ink:light-dark(#0c1a33,#eaf0fb);--mute:light-dark(#53627c,#9fb0cc);--court:light-dark(#1350b8,#1a5fd6);--court2:light-dark(#0d3a8a,#0f3b8c);--card:light-dark(#ffffff,#0f1f3d);--line:light-dark(#dbe3ef,#20335a);--ball:#dcf23a;--ok:light-dark(#127a3e,#5fd68f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:linear-gradient(160deg,var(--court),var(--court2));color:#fff;padding:22px 0 0;position:relative;overflow:hidden}
+.top svg.lines{position:absolute;inset:0;width:100%;height:100%;opacity:.18;pointer-events:none}
+.top h1{font-size:clamp(34px,8vw,48px);font-weight:700}
+.top p{margin:6px 0 0;color:#d6e3ff}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:rgba(255,255,255,.14);border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-top:20px}
+.tabs a{flex:1;text-align:center;padding:12px 8px;color:#fff;text-decoration:none;font-weight:600;border-radius:12px 12px 0 0;background:rgba(255,255,255,.08)}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.ball{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--ball);margin-left:.18em;vertical-align:.08em;box-shadow:inset -3px -3px 0 rgba(0,0,0,.12)}
+</style>
+<header class="top">
+<svg class="lines" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2"><rect x="10" y="10" width="380" height="180"/><line x1="200" y1="10" x2="200" y2="190" stroke-dasharray="6 6"/><line x1="80" y1="10" x2="80" y2="190"/><line x1="320" y1="10" x2="320" y2="190"/><line x1="80" y1="100" x2="320" y2="100"/></g></svg>
+<div class="wrap" style="position:relative">
+<h1>Torneo de pádel<span class="ball"></span></h1>
+<p>Americano: 5 rondas con parejas rotativas y una final por clasificación.</p>
+<div class="meta"><span class="chip">Cita 16:00</span><span class="chip">Juego 16:30–18:30</span><span class="chip">4 pistas</span><span class="chip" id="nPlayers"></span></div>
+<nav class="tabs"><a href="#partidos" id="tabP">Partidos</a><a href="#clasificacion" id="tabC">Clasificación</a></nav>
+</div>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;padding:16px 0 4px}
+.bar .st{color:var(--mute);font-size:14px}
+.btn{background:var(--court);color:#fff}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.y{background:var(--ball);color:#0c1a33}
+.note{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:light-dark(#fff7d1,#3a3412);color:var(--ink);font-size:15px}
+.note:empty{display:none}
+</style>
+<main class="wrap">
+<div class="bar"><span class="st" id="status"></span><button class="btn alt" id="editBtn" type="button">✏️ Apuntar resultados</button></div>
+<form id="pinForm" class="pinf"><div id="pinBox" hidden><label for="pinIn">PIN del organizador</label><div class="pinr"><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"><button class="btn" type="submit">Entrar</button></div></div></form>
+<style>.pinf label{display:block;font-weight:600;margin:6px 0}.pinr{display:flex;gap:8px}.pinr input{width:9em;height:44px;font-size:18px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}</style>
+<p class="note" id="note" role="status"></p>
+
+<style>
+.round{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:16px 0;overflow:hidden}
+.rh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px 8px}
+.rh h2{font-size:28px}
+.rh .t{font-family:"Barlow Condensed";font-size:22px;color:var(--mute);white-space:nowrap}
+.round.now{border-color:var(--court);box-shadow:0 0 0 2px var(--court)}
+.round.final .rh h2::after{content:" 🏆"}
+.rest{padding:0 16px 10px;color:var(--mute);font-size:15px}
+.m{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.pista{grid-row:span 2;font-family:"Barlow Condensed";font-weight:700;font-size:18px;background:var(--court);color:#fff;border-radius:8px;text-align:center;padding:6px 0;align-self:center}
+.pair{font-weight:500;overflow-wrap:anywhere}
+.pair.win{font-weight:700}
+.pair.win::after{content:" ✓";color:var(--ok)}
+.sc{font-family:"Barlow Condensed";font-weight:700;font-size:24px;text-align:right;min-width:2ch}
+.sc input{width:3.4em;height:44px;font-size:18px;text-align:center;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.rf{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
+.empty{padding:16px;color:var(--mute)}
+</style>
+<section id="vP"></section>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;margin:16px 0;font-size:15px}
+.tbl th,.tbl td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{font-size:13px;color:var(--mute);font-weight:600}
+.tbl td:nth-child(2),.tbl th:nth-child(2){text-align:left;white-space:normal}
+.tbl td:first-child{font-family:"Barlow Condensed";font-weight:700;font-size:18px;text-align:center;width:2.4em}
+.tbl tr.top4 td:first-child{background:var(--ball);color:#0c1a33}
+.tbl .med{font-weight:700}
+.legend{color:var(--mute);font-size:14px;margin:0 0 24px}
+.champ{background:var(--ball);color:#0c1a33;border-radius:16px;padding:18px;margin:16px 0}
+.champ h2{font-size:30px}
+@media(max-width:480px){.tbl th,.tbl td{padding:9px 5px}.tbl .hx{display:none}}
+</style>
+<section id="vC" hidden></section>
+<footer style="color:var(--mute);font-size:13px;padding:20px 0 40px">Clasificación por media de juegos por partido. Desempate: diferencia media de juegos y, después, partidos ganados.</footer>
+</main>
+<script>
+{
+const SEED={"players":["Carlos","Alejo","Hugo S.","Marc V.","Matteo","Borja","Enzo","Dastis","Gonzalo","Marc I.","Oliver","Flavius","Eloy","Joan","Quique","Isma","Nico","Alexis","Pablo"],"rounds":[{"time":"16:30","rest":["Eloy","Carlos","Borja"],"m":[[["Alejo","Quique"],["Hugo S.","Enzo"]],[["Joan","Gonzalo"],["Dastis","Isma"]],[["Marc V.","Alexis"],["Oliver","Nico"]],[["Flavius","Marc I."],["Pablo","Matteo"]]]},{"time":"16:50","rest":["Marc I.","Pablo","Flavius"],"m":[[["Gonzalo","Dastis"],["Eloy","Nico"]],[["Borja","Oliver"],["Isma","Alejo"]],[["Alexis","Carlos"],["Hugo S.","Quique"]],[["Enzo","Joan"],["Marc V.","Matteo"]]]},{"time":"17:10","rest":["Alejo","Dastis","Matteo"],"m":[[["Joan","Eloy"],["Enzo","Marc I."]],[["Flavius","Hugo S."],["Pablo","Isma"]],[["Alexis","Oliver"],["Carlos","Nico"]],[["Borja","Marc V."],["Quique","Gonzalo"]]]},{"time":"17:30","rest":["Enzo","Marc V.","Hugo S."],"m":[[["Alejo","Nico"],["Marc I.","Joan"]],[["Oliver","Flavius"],["Dastis","Borja"]],[["Matteo","Alexis"],["Gonzalo","Isma"]],[["Eloy","Pablo"],["Quique","Carlos"]]]},{"time":"17:50","rest":["Nico","Gonzalo","Joan"],"m":[[["Eloy","Carlos"],["Isma","Marc V."]],[["Flavius","Alejo"],["Hugo S.","Alexis"]],[["Dastis","Marc I."],["Borja","Quique"]],[["Enzo","Matteo"],["Pablo","Oliver"]]]}],"scores":{},"final":null};
+let S=JSON.parse(JSON.stringify(SEED)),REV=0,edit=false,busy=false,pin=null,dirty=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const allRounds=()=>S.final?[...S.rounds,{...S.final,isFinal:true}]:S.rounds.slice();
+const key=(r,i)=>r+'-'+i;
+const sc=(r,i)=>S.scores[key(r,i)]||null;
+const done=r=>allRounds()[r].m.every((_,i)=>sc(r,i));
+try{pin=sessionStorage.getItem('padel-pin');}catch(e){}
+
+function ranking(){
+  const t={};S.players.forEach(p=>t[p]={p,pj:0,pg:0,jf:0,jc:0});
+  allRounds().forEach((R,r)=>R.m.forEach((m,i)=>{const s=sc(r,i);if(!s)return;
+    [[m[0],s[0],s[1]],[m[1],s[1],s[0]]].forEach(([pair,f,c])=>pair.forEach(p=>{const x=t[p];if(!x)return;x.pj++;x.jf+=f;x.jc+=c;if(f>c)x.pg++;}));}));
+  return Object.values(t).map(x=>({...x,med:x.pj?x.jf/x.pj:0,dm:x.pj?(x.jf-x.jc)/x.pj:0}))
+    .sort((a,b)=>b.med-a.med||b.dm-a.dm||b.pg-a.pg||a.p.localeCompare(b.p));
+}
+
+function renderP(){
+  const rs=allRounds();const cur=rs.findIndex((_,r)=>!done(r));
+  let h=rs.map((R,r)=>{
+    const ms=R.m.map((m,i)=>{const s=sc(r,i);const wa=s&&s[0]>s[1],wb=s&&s[1]>s[0];
+      const cell=k=>edit?`<span class="sc"><input inputmode="numeric" pattern="[0-9]*" aria-label="Juegos" id="in-${r}-${i}-${k}" value="${s?s[k]:''}"></span>`:`<span class="sc">${s?s[k]:'–'}</span>`;
+      return `<div class="m"><span class="pista">P${i+1}</span><span class="pair${wa?' win':''}">${esc(m[0].join(' y '))}</span>${cell(0)}<span class="pair${wb?' win':''}">${esc(m[1].join(' y '))}</span>${cell(1)}</div>`}).join('');
+    return `<article class="round${r===cur?' now':''}${R.isFinal?' final':''}"><div class="rh"><h2>${R.isFinal?'Ronda 6 · Final':'Ronda '+(r+1)}</h2><span class="t">${esc(R.time)}</span></div>
+      <div class="rest">Descansan: ${esc(R.rest.join(', '))}</div>${ms}
+      ${edit?`<div class="rf"><button class="btn" data-save="${r}" type="button">Guardar ronda ${r+1}</button></div>`:''}</article>`}).join('');
+  if(!S.final){
+    h+=`<article class="round final"><div class="rh"><h2>Ronda 6 · Final</h2><span class="t">18:10</span></div>
+      <div class="empty">Se forma con la clasificación tras la ronda 5. Pista 1: 1º y 4º contra 2º y 3º; pista 2: 5º-8º, y así hasta el 16º. Descansan los 3 últimos.</div>
+      ${edit?`<div class="rf"><button class="btn y" id="genF" type="button">Generar la final con la clasificación actual</button></div>`:''}</article>`;
+  }else if(edit&&!S.final.m.some((_,i)=>sc(5,i))){
+    h+=`<div class="rf" style="padding:0"><button class="btn alt" id="genF" type="button">Rehacer la final con la clasificación actual</button></div>`;
+  }
+  $('vP').innerHTML=h;
+}
+
+function renderC(){
+  const R=ranking();let h='';
+  if(S.final){const s=sc(5,0);if(s&&s[0]!==s[1]){const w=S.final.m[0][s[0]>s[1]?0:1];h+=`<div class="champ"><h2>🏆 Campeones: ${esc(w.join(' y '))}</h2><div>Ganadores de la final en la pista 1, ${Math.max(...s)}-${Math.min(...s)}.</div></div>`;}}
+  h+=`<div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Jugador</th><th>PJ</th><th>PG</th><th class="hx">JF</th><th>Dif</th><th>Media</th></tr></thead><tbody>`+
+    R.map((x,i)=>`<tr class="${i<4&&x.pj?'top4':''}"><td>${i+1}</td><td>${esc(x.p)}</td><td>${x.pj}</td><td>${x.pg}</td><td class="hx">${x.jf}</td><td>${x.jf-x.jc>0?'+':''}${x.jf-x.jc}</td><td class="med">${x.pj?x.med.toFixed(2):'–'}</td></tr>`).join('')+
+    `</tbody></table></div><p class="legend">PJ jugados · PG ganados · JF juegos a favor · Dif diferencia de juegos. En amarillo, los 4 que irían a la final ahora mismo.</p>`;
+  $('vC').innerHTML=h;
+}
+
+function render(){
+  const n=Object.keys(S.scores).length,tot=allRounds().reduce((a,R)=>a+R.m.length,0)+(S.final?0:4);
+  $('nPlayers').textContent=S.players.length+' jugadores';
+  $('status').textContent=(n?`${n} de ${tot} partidos apuntados`:'Aún no hay resultados')+' · se actualiza sola';
+  $('editBtn').textContent=edit?'✓ Terminar de apuntar':'✏️ Apuntar resultados';
+  $('pinBox').hidden=true;
+  renderP();renderC();dirty=false;
+}
+
+function view(){const c=location.hash==='#clasificacion';$('vP').hidden=c;$('vC').hidden=!c;
+  $('tabP').removeAttribute('aria-current');$('tabC').removeAttribute('aria-current');
+  (c?$('tabC'):$('tabP')).setAttribute('aria-current','page');}
+function note(t){$('note').textContent=t||'';}
+
+async function load(){
+  if(busy||(edit&&dirty))return;
+  try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+    if(d&&d.state&&d.rev!==REV){S=d.state;REV=d.rev;render();}
+  }catch(e){note('Sin conexión con el servidor. Reintentando…');setTimeout(()=>{if($('note').textContent.startsWith('Sin conexión'))note('')},4000);}
+}
+
+async function post(body){
+  const r=await fetch('/api/state',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin,...body})});
+  let d={};try{d=await r.json();}catch(e){}
+  return {status:r.status,d};
+}
+
+async function save(st,msg){
+  if(busy)return;busy=true;note('Guardando…');
+  try{const {status,d}=await post({rev:REV,state:st});
+    if(status===200){S=st;REV=d.rev;render();note(msg);}
+    else if(status===401){edit=false;pin=null;try{sessionStorage.removeItem('padel-pin')}catch(e){}render();note('PIN incorrecto. Vuelve a pulsar «Apuntar resultados».');}
+    else if(status===409){busy=false;dirty=false;await load();note('Había cambios más recientes y se han cargado. Revisa la ronda y vuelve a guardar.');}
+    else note('No se ha podido guardar. Inténtalo otra vez.');
+  }catch(e){note('Sin conexión: no se ha guardado. Inténtalo otra vez.');}
+  finally{busy=false;}
+}
+
+function saveRound(r){
+  const R=allRounds()[r];const st=JSON.parse(JSON.stringify(S));let bad=false;
+  R.m.forEach((_,i)=>{const a=$(`in-${r}-${i}-0`).value.trim(),b=$(`in-${r}-${i}-1`).value.trim();
+    if(a===''&&b===''){delete st.scores[key(r,i)];return;}
+    const x=+a,y=+b;if(a===''||b===''||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>99||y>99){bad=true;return;}
+    st.scores[key(r,i)]=[x,y];});
+  if(bad){note('Revisa los números: cada partido necesita los juegos de las dos parejas (o déjalo vacío).');return;}
+  save(st,`Ronda ${r+1} guardada.`);
+}
+
+function genFinal(){
+  const b=$('genF');
+  if(!done(4)&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Faltan resultados de la ronda 5. Pulsa otra vez para generarla igualmente';return;}
+  const R=ranking().map(x=>x.p);const st=JSON.parse(JSON.stringify(S));
+  const m=[];for(let k=0;k<4;k++){const g=R.slice(k*4,k*4+4);m.push([[g[0],g[3]],[g[1],g[2]]]);}
+  st.final={time:'18:10',rest:R.slice(16),m};
+  for(let i=0;i<4;i++)delete st.scores[key(5,i)];
+  save(st,'Final generada con la clasificación actual.');
+}
+
+async function tryPin(p){
+  pin=p;const {status}=await post({check:true}).catch(()=>({status:0}));
+  if(status===200){try{sessionStorage.setItem('padel-pin',p)}catch(e){}edit=true;note('');render();}
+  else{pin=null;note(status===401?'PIN incorrecto.':'Sin conexión con el servidor.');}
+}
+
+$('editBtn').addEventListener('click',()=>{
+  if(edit){edit=false;render();load();return;}
+  if(pin){tryPin(pin);return;}
+  $('pinBox').hidden=!$('pinBox').hidden;if(!$('pinBox').hidden)$('pinIn').focus();
+});
+$('pinForm').addEventListener('submit',e=>{e.preventDefault();const p=$('pinIn').value.trim();if(p)tryPin(p);});
+$('vP').addEventListener('input',()=>{dirty=true;});
+$('vP').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(b)return saveRound(+b.dataset.save);if(e.target.closest('#genF'))genFinal();});
+addEventListener('hashchange',view);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+render();view();load();setInterval(load,10000);
+}
+</script>
+</body>
+</html>
