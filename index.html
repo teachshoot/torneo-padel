@@ -100,7 +100,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 </main>
 <script>
 {
-const SEED={"players":["Carlos","Alejo","Hugo S.","Marc V.","Matteo","Borja","Enzo","Dastis","Gonzalo","Marc I.","Oliver","Flavius","Eloy","Joan","Quique","Isma","Nico","Alexis","Pablo"],"rounds":[{"time":"16:30","rest":["Eloy","Carlos","Borja"],"m":[[["Alejo","Quique"],["Hugo S.","Enzo"]],[["Joan","Gonzalo"],["Dastis","Isma"]],[["Marc V.","Alexis"],["Oliver","Nico"]],[["Flavius","Marc I."],["Pablo","Matteo"]]]},{"time":"16:50","rest":["Marc I.","Pablo","Flavius"],"m":[[["Gonzalo","Dastis"],["Eloy","Nico"]],[["Borja","Oliver"],["Isma","Alejo"]],[["Alexis","Carlos"],["Hugo S.","Quique"]],[["Enzo","Joan"],["Marc V.","Matteo"]]]},{"time":"17:10","rest":["Alejo","Dastis","Matteo"],"m":[[["Joan","Eloy"],["Enzo","Marc I."]],[["Flavius","Hugo S."],["Pablo","Isma"]],[["Alexis","Oliver"],["Carlos","Nico"]],[["Borja","Marc V."],["Quique","Gonzalo"]]]},{"time":"17:30","rest":["Enzo","Marc V.","Hugo S."],"m":[[["Alejo","Nico"],["Marc I.","Joan"]],[["Oliver","Flavius"],["Dastis","Borja"]],[["Matteo","Alexis"],["Gonzalo","Isma"]],[["Eloy","Pablo"],["Quique","Carlos"]]]},{"time":"17:50","rest":["Nico","Gonzalo","Joan"],"m":[[["Eloy","Carlos"],["Isma","Marc V."]],[["Flavius","Alejo"],["Hugo S.","Alexis"]],[["Dastis","Marc I."],["Borja","Quique"]],[["Enzo","Matteo"],["Pablo","Oliver"]]]}],"scores":{},"final":null};
+const SEED={"players":["Alejo","Hugo S.","Marc V.","Matteo","Borja","Enzo","Dastis","Gonzalo","Marc I.","Oliver","Flavius","Eloy","Joan","Quique","Isma","Nico","Alexis","Pablo"],"rounds":[{"time":"16:30","rest":["Eloy","Borja"],"m":[[["Alejo","Quique"],["Hugo S.","Enzo"]],[["Joan","Gonzalo"],["Dastis","Isma"]],[["Marc V.","Alexis"],["Oliver","Nico"]],[["Flavius","Marc I."],["Pablo","Matteo"]]]},{"time":"16:50","rest":["Pablo","Flavius"],"m":[[["Gonzalo","Dastis"],["Eloy","Nico"]],[["Borja","Oliver"],["Isma","Alejo"]],[["Alexis","Marc I."],["Hugo S.","Quique"]],[["Enzo","Joan"],["Marc V.","Matteo"]]]},{"time":"17:10","rest":["Alejo","Matteo"],"m":[[["Joan","Eloy"],["Enzo","Marc I."]],[["Flavius","Hugo S."],["Pablo","Isma"]],[["Alexis","Oliver"],["Dastis","Nico"]],[["Borja","Marc V."],["Quique","Gonzalo"]]]},{"time":"17:30","rest":["Marc V.","Hugo S."],"m":[[["Alejo","Nico"],["Marc I.","Joan"]],[["Oliver","Flavius"],["Dastis","Borja"]],[["Matteo","Alexis"],["Gonzalo","Isma"]],[["Eloy","Pablo"],["Quique","Enzo"]]]},{"time":"17:50","rest":["Nico","Gonzalo"],"m":[[["Eloy","Marc V."],["Isma","Joan"]],[["Flavius","Alejo"],["Hugo S.","Alexis"]],[["Dastis","Marc I."],["Borja","Quique"]],[["Enzo","Matteo"],["Pablo","Oliver"]]]}],"scores":{},"final":null,"v":2};
 let S=JSON.parse(JSON.stringify(SEED)),REV=0,edit=false,busy=false,pin=null,dirty=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -129,7 +129,7 @@ function renderP(){
       ${edit?`<div class="rf"><button class="btn" data-save="${r}" type="button">Guardar ronda ${r+1}</button></div>`:''}</article>`}).join('');
   if(!S.final){
     h+=`<article class="round final"><div class="rh"><h2>Ronda 6 · Final</h2><span class="t">18:10</span></div>
-      <div class="empty">Se forma con la clasificación tras la ronda 5. Pista 1: 1º y 4º contra 2º y 3º; pista 2: 5º-8º, y así hasta el 16º. Descansan los 3 últimos.</div>
+      <div class="empty">Se forma con la clasificación tras la ronda 5. Pista 1: 1º y 4º contra 2º y 3º; pista 2: 5º-8º, y así hasta el 16º. Descansan los ${S.players.length-16} últimos.</div>
       ${edit?`<div class="rf"><button class="btn y" id="genF" type="button">Generar la final con la clasificación actual</button></div>`:''}</article>`;
   }else if(edit&&!S.final.m.some((_,i)=>sc(5,i))){
     h+=`<div class="rf" style="padding:0"><button class="btn alt" id="genF" type="button">Rehacer la final con la clasificación actual</button></div>`;
@@ -163,7 +163,7 @@ function note(t){$('note').textContent=t||'';}
 async function load(){
   if(busy||(edit&&dirty))return;
   try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
-    if(d&&d.state&&d.rev!==REV){S=d.state;REV=d.rev;render();}
+    if(d&&typeof d.rev==='number'){if(d.state&&(d.state.v||1)===SEED.v){if(d.rev!==REV){S=d.state;REV=d.rev;render();}}else REV=d.rev;}
   }catch(e){note('Sin conexión con el servidor. Reintentando…');setTimeout(()=>{if($('note').textContent.startsWith('Sin conexión'))note('')},4000);}
 }
 
